@@ -1,0 +1,270 @@
+ /* Container for vertical social actions on the right side of the video */
+.video-social-overlay {
+  position: absolute;
+  right: 16px;
+  bottom: 100px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  z-index: 10;
+}
+
+/* Individual action button (Like, Comments, Share, Episodes) */
+.video-overlay-action {
+  background: rgba(0, 0, 0, 0.4);
+  border: none;
+  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.video-overlay-action:hover {
+  background: rgba(0, 0, 0, 0.6);
+  transform: scale(1.05);
+}
+
+.video-overlay-action svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Active Liked State */
+.video-overlay-action.is-liked svg {
+  fill: #ff3b30;
+  stroke: #ff3b30;
+}
+
+.video-overlay-count {
+  font-size: 11px;
+  font-weight: 600;
+  margin-top: 2px;
+  line-height: 1;
+}
+
+/* Comments Panel Overlay Modal */
+.video-comments-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  align-items: flex-end;
+}
+
+.video-social-panel.video-comments-overlay {
+  position: relative;
+  left: 0;
+  width: 100%;
+  height: min(70vh, 560px);
+  max-height: 70vh;
+  box-sizing: border-box;
+  overflow: hidden;
+  /* Fixed: Changed solid #1c1c1e to translucent glass tint */
+  background: rgba(28, 28, 30, 0.65) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+  box-shadow: 0 -5px 25px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  z-index: 1001;
+  animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.video-comments {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  color: #ffffff;
+}
+
+.video-comments-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 0 0 auto;
+}
+
+.video-comments-close {
+  border: 0;
+  padding: 0 4px;
+  background: transparent;
+  color: #ffffff;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.video-comments h3 {
+  font-size: 16px;
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+
+.video-comments h3 span {
+  color: #8e8e93;
+  font-weight: normal;
+}
+
+.comments-empty {
+  color: #8e8e93;
+  text-align: center;
+  padding: 24px 0;
+  font-size: 14px;
+}
+
+.video-comment-list {
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  margin-bottom: 12px;
+  padding-right: 4px;
+}
+
+.video-comment {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 14px;
+  align-items: flex-start;
+}
+
+.comment-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(58, 58, 60, 0.8);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 14px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.comment-content {
+  flex-grow: 1;
+  /* Fixed: Changed solid #2a2a2c to translucent glass tint */
+  background: rgba(42, 42, 44, 0.55) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.comment-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+
+.comment-meta strong {
+  color: #ffffff;
+}
+
+.comment-meta time {
+  color: #8e8e93;
+}
+
+.comment-content p {
+  margin: 0;
+  font-size: 13px;
+  color: #f2f2f7;
+  word-break: break-word;
+}
+
+.video-comment-form {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  /* Fixed: Changed solid #2a2a2c to translucent glass tint */
+  background: rgba(42, 42, 44, 0.6) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: 12px;
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.video-comment-form input {
+  width: 100%;
+  box-sizing: border-box;
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  font-size: 14px;
+  outline: none;
+  padding: 4px;
+  font-family: inherit;
+}
+
+.video-comment-form input::placeholder {
+  color: #8e8e93;
+}
+
+.video-comment-error {
+  color: #ff6b6b;
+  font-size: 13px;
+}
+
+.comment-form-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(58, 58, 60, 0.8);
+}
+
+.comment-form-footer span {
+  font-size: 11px;
+  color: #8e8e93;
+}
+
+.comment-form-footer button {
+  background: #ff3b30;
+  color: #ffffff;
+  border: none;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.comment-form-footer button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
