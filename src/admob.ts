@@ -8,9 +8,11 @@ import {
 import type { AdMobError } from '@capacitor-community/admob';
 import { Capacitor } from '@capacitor/core';
 
-const USE_TEST_ADS = false;
+// Keep test ads enabled until the production app and banner IDs are approved.
+const USE_TEST_ADS = true;
 const TEST_BANNER_AD_UNIT_ID = 'ca-app-pub-3940256099942544/6300978111';
 const PRODUCTION_BANNER_AD_UNIT_ID = 'ca-app-pub-5140326213036873/3661170029';
+let admobInitialization: Promise<void> | null = null;
 
 function getBannerAdUnitId() {
   if (USE_TEST_ADS) return TEST_BANNER_AD_UNIT_ID;
@@ -42,13 +44,22 @@ export async function registerBannerAdListeners(
 export async function initializeAdMob() {
   if (!Capacitor.isNativePlatform()) return;
 
-  await AdMob.initialize({
-    initializeForTesting: USE_TEST_ADS,
-  });
+  if (!admobInitialization) {
+    admobInitialization = AdMob.initialize({
+      initializeForTesting: USE_TEST_ADS,
+    }).catch((error: unknown) => {
+      admobInitialization = null;
+      throw error;
+    });
+  }
+
+  await admobInitialization;
 }
 
 export async function showBottomBanner() {
   if (!Capacitor.isNativePlatform()) return;
+
+  await initializeAdMob();
 
   const options: BannerAdOptions = {
     adId: getBannerAdUnitId(),

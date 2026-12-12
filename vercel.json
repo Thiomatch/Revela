@@ -1,0 +1,30 @@
+{
+  "rewrites": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "watch-live",
+          "value": "1"
+        }
+      ],
+      "destination": "/tv-live.html"
+    },
+    {
+      "source": "/:path((?!\\.well-known/assetlinks\\.json$).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/.well-known/assetlinks.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json"
+        }
+      ]
+    }
+  ]
+}

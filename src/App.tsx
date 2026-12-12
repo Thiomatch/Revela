@@ -1,12 +1,15 @@
-import { useState, useEffect, useRef } from 'react';
+import { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import OneSignal from '@onesignal/capacitor-plugin';
-import { Capacitor } from '@capacitor/core';
 import { supabase } from './supabaseClient';
 import VideoSocialFeatures from './VideoSocialFeatures';
 import AdministrativePortal, { type AdminPortalView } from './AdministrativePortal';
 import WorkWithUs from './WorkWithUs';
+import { LiveBroadcastSection } from './LiveBroadcast';
+import RadioPage from './RadioPage';
 import { getApprovedVideos, type AdminUser, type AdminVideo } from './adminStore';
-import { initializeAdMob, registerBannerAdListeners, showBottomBanner } from './admob';
+
+const BroadcastStudio = lazy(() => import('./BroadcastStudio'));
+const LiveBroadcastViewer = lazy(() => import('./LiveBroadcastViewer'));
 
 export const App = () => {
   const [episodes, setEpisodes] = useState<any[]>([]);
@@ -28,18 +31,36 @@ export const App = () => {
   // Administrative Portal & Auth States
   const [adminUser, setAdminUser] = useState<AdminUser | null>(null);
   const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
+  const [isBroadcastAdmin, setIsBroadcastAdmin] = useState(false);
+  const [showBroadcastStudio, setShowBroadcastStudio] = useState(false);
+  const [showLiveBroadcast, setShowLiveBroadcast] = useState(
+    () => new URLSearchParams(window.location.search).get('watch-live') === '1',
+  );
+  const [showRadioPage, setShowRadioPage] = useState(
+    () => window.location.pathname.replace(/\/+$/, '').toLowerCase() === '/radio'
+      || new URLSearchParams(window.location.search).get('listen-radio') === '1',
+  );
   const [showAdminPortal, setShowAdminPortal] = useState(false);
   const [adminPortalView, setAdminPortalView] = useState<AdminPortalView>('rules');
   const [showWorkWithUs, setShowWorkWithUs] = useState(false);
   const [workWithUsInitialView, setWorkWithUsInitialView] = useState<'apply' | 'admin'>('apply');
 
+  useEffect(() => {
+    const syncRadioRoute = () => {
+      const isRadioRoute =
+        window.location.pathname.replace(/\/+$/, '').toLowerCase() === '/radio'
+        || new URLSearchParams(window.location.search).get('listen-radio') === '1';
+      setShowRadioPage(isRadioRoute);
+    };
+
+    window.addEventListener('popstate', syncRadioRoute);
+    return () => window.removeEventListener('popstate', syncRadioRoute);
+  }, []);
+
   // Get the movie poster public URL dynamically from Supabase storage bucket 'videos'
   const posterUrl = supabase.storage.from('Videos').getPublicUrl('image.Shadows.S1.png').data.publicUrl;
 
   useEffect(() => {
-    let isCancelled = false;
-    let removeBannerListeners: (() => void) | undefined;
-
     // Initialize OneSignal Push Notifications
     const initOneSignal = async () => {
       try {
@@ -50,40 +71,11 @@ export const App = () => {
       }
     };
 
-    // Initialize Google AdMob & Bottom Banner on Native Devices
-    const initAds = async () => {
-      if (!Capacitor.isNativePlatform()) {
-        return;
-      }
-
-      try {
-        const cleanupListeners = await registerBannerAdListeners(
-          () => {
-            console.info('AdMob banner loaded');
-          },
-          (error) => {
-            console.error('AdMob banner failed to load:', error);
-          },
-        );
-        if (isCancelled) {
-          cleanupListeners();
-          return;
-        }
-        removeBannerListeners = cleanupListeners;
-
-        await initializeAdMob();
-        if (isCancelled) return;
-        await showBottomBanner();
-      } catch (error) {
-        console.error("AdMob initialization error:", error);
-      }
-    };
-
     initOneSignal();
-    void initAds();
     fetchEpisodes();
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSignedInEmail(session?.user.email ?? null);
+      setIsBroadcastAdmin(session?.user.app_metadata?.revela_agreement_admin === true);
     });
     void supabase.auth.getSession().then(({ data, error }) => {
       if (error) {
@@ -91,6 +83,7 @@ export const App = () => {
         return;
       }
       setSignedInEmail(data.session?.user.email ?? null);
+      setIsBroadcastAdmin(data.session?.user.app_metadata?.revela_agreement_admin === true);
     });
 
     // Check if an existing admin session is saved locally
@@ -103,8 +96,6 @@ export const App = () => {
       }
     }
     return () => {
-      isCancelled = true;
-      removeBannerListeners?.();
       subscription.unsubscribe();
     };
   }, []);
@@ -210,6 +201,28 @@ export const App = () => {
     setShowAdminPortal(false);
   };
 
+  const closeLiveBroadcast = () => {
+    setShowLiveBroadcast(false);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('watch-live')) {
+      url.searchParams.delete('watch-live');
+      window.history.replaceState(window.history.state, '', url);
+    }
+  };
+
+  const openRadioPage = () => {
+    setShowRadioPage(true);
+    window.history.pushState({ revelaView: 'radio' }, '', '/radio');
+  };
+
+  const closeRadioPage = () => {
+    setShowRadioPage(false);
+    const url = new URL(window.location.href);
+    url.pathname = '/';
+    url.searchParams.delete('listen-radio');
+    window.history.replaceState({ revelaView: 'home' }, '', url);
+  };
+
   // Sort episodes by episode_number to keep them properly ordered
   const sortedEpisodes = [...episodes].sort((a, b) => a.episode_number - b.episode_number);
 
@@ -217,6 +230,18 @@ export const App = () => {
   const activeVideoId = selectedCreatorVideo
     ? `creator:${selectedCreatorVideo.id}`
     : `episode:${displayEpisode?.id ?? currentEpisode}`;
+
+  if (showRadioPage) {
+    return <RadioPage onClose={closeRadioPage} />;
+  }
+
+  if (showBroadcastStudio) {
+    return (
+      <Suspense fallback={<div className="broadcast-studio">Loading Broadcast Studio…</div>}>
+        <BroadcastStudio onClose={() => setShowBroadcastStudio(false)} />
+      </Suspense>
+    );
+  }
 
   // Render Administrative Portal if active
   if (showAdminPortal) {
@@ -270,6 +295,26 @@ export const App = () => {
     <div style={{ backgroundColor: '#000', color: '#fff', height: '100vh', width: '100vw', margin: 0, padding: 0, overflowX: 'hidden', overflowY: 'auto', position: 'relative', fontFamily: 'sans-serif' }}>
       {/* Top Right Auth / Profile "ME" Badge Control */}
     <div style={{ position: 'fixed', top: '16px', right: '16px', zIndex: 30, display: 'flex', alignItems: 'center', gap: '10px' }}>
+        {isBroadcastAdmin && (
+          <button
+            type="button"
+            onClick={() => setShowBroadcastStudio(true)}
+            style={{
+              background: 'rgba(20, 20, 20, 0.9)',
+              border: '1px solid rgba(255, 255, 255, 0.2)',
+              color: '#fff',
+              padding: '9px 13px',
+              borderRadius: '20px',
+              fontSize: '13px',
+              fontWeight: 600,
+              cursor: 'pointer',
+              backdropFilter: 'blur(4px)',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.4)'
+            }}
+          >
+            Broadcast Studio
+          </button>
+        )}
         {(adminUser || signedInEmail) && (
           <button
             type="button"
@@ -451,6 +496,17 @@ export const App = () => {
           onOpenEpisodes={() => setShowEpisodeModal(true)}
         />
       </div>
+
+      <section className="radio-home-entry" aria-labelledby="radio-home-entry-title">
+        <div>
+          <span className="radio-home-entry-kicker">DELSU RADIO</span>
+          <h2 id="radio-home-entry-title">DELSU FM 103.7</h2>
+          <p>Listen live to the official DELSU FM online listening experience.</p>
+        </div>
+        <button type="button" onClick={openRadioPage}>Listen Live</button>
+      </section>
+
+      <LiveBroadcastSection onWatch={() => setShowLiveBroadcast(true)} />
 
       <section aria-labelledby="creator-spotlight-heading" style={{ padding: '28px 20px 36px', background: '#0a0a0c' }}>
         <h2 id="creator-spotlight-heading" style={{ margin: '0 0 16px', fontSize: '20px', fontWeight: 700 }}>
@@ -638,6 +694,12 @@ export const App = () => {
             )}
           </div>
         </div>
+      )}
+
+      {showLiveBroadcast && (
+        <Suspense fallback={<div className="live-broadcast-overlay">Connecting to REVELA Live…</div>}>
+          <LiveBroadcastViewer onClose={closeLiveBroadcast} />
+        </Suspense>
       )}
 
     </div>

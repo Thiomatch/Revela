@@ -2,6 +2,8 @@
 <resources>
     <string name="app_name">Revela</string>
     <string name="title_activity_main">Revela</string>
+    <!-- Replace with the REVELA AdMob App ID before production ad serving. -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
     <string name="package_name">com.thiomatch.revela</string>
     <string name="custom_url_scheme">com.thiomatch.revela</string>
 </resources>
