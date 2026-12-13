@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import OneSignal from '@onesignal/capacitor-plugin';
+import { App as CapacitorApp, type URLOpenListenerEvent } from '@capacitor/app';
 import { supabase } from './supabaseClient';
 import VideoSocialFeatures from './VideoSocialFeatures';
 import AdministrativePortal, { type AdminPortalView } from './AdministrativePortal';
@@ -11,6 +12,17 @@ import { getApprovedVideos, type AdminUser, type AdminVideo } from './adminStore
 const BroadcastStudio = lazy(() => import('./BroadcastStudio'));
 const LiveBroadcastViewer = lazy(() => import('./LiveBroadcastViewer'));
 
+const shouldOpenRadioFromUrl = (rawUrl?: string | null): boolean => {
+  if (!rawUrl) return false;
+  try {
+    const parsed = new URL(rawUrl);
+    const normalizedPath = parsed.pathname.replace(/\/+$/, '').toLowerCase();
+    return normalizedPath === '/radio' || parsed.searchParams.get('listen-radio') === '1';
+  } catch {
+    return rawUrl.toLowerCase().includes('/radio');
+  }
+};
+
 export const App = () => {
   const [episodes, setEpisodes] = useState<any[]>([]);
   const [currentEpisode, setCurrentEpisode] = useState<number>(1);
@@ -20,7 +32,7 @@ export const App = () => {
   const [creatorVideosError, setCreatorVideosError] = useState('');
   const [selectedCreatorVideo, setSelectedCreatorVideo] = useState<AdminVideo | null>(null);
   const hasUserSelectedPlaybackRef = useRef(false);
-  
+
   // State to control showing the database poster first vs playing the video
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
 
@@ -31,6 +43,8 @@ export const App = () => {
   // Administrative Portal & Auth States
   const [adminUser, setAdminUser] = useState<AdminUser | null>(null);
   const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
+  const [signedInAvatarUrl, setSignedInAvatarUrl] = useState<string | null>(null);
+  const [signedInDisplayName, setSignedInDisplayName] = useState<string | null>(null);
   const [isBroadcastAdmin, setIsBroadcastAdmin] = useState(false);
   const [showBroadcastStudio, setShowBroadcastStudio] = useState(false);
   const [showLiveBroadcast, setShowLiveBroadcast] = useState(
@@ -57,6 +71,40 @@ export const App = () => {
     return () => window.removeEventListener('popstate', syncRadioRoute);
   }, []);
 
+  useEffect(() => {
+    let isMounted = true;
+
+    const activateRadioIfMatched = (url?: string | null) => {
+      if (!isMounted || !shouldOpenRadioFromUrl(url)) return;
+      try {
+        window.history.replaceState({ revelaView: 'radio' }, '', '/radio');
+      } catch {
+        // Ignore history state errors in restricted WebView contexts
+      }
+      setShowBroadcastStudio(false);
+      setShowAdminPortal(false);
+      setShowWorkWithUs(false);
+      setShowRadioPage(true);
+    };
+
+    void CapacitorApp.getLaunchUrl()
+      .then((launchResult) => {
+        activateRadioIfMatched(launchResult?.url);
+      })
+      .catch((error) => {
+        console.error('Could not read launch URL:', error);
+      });
+
+    const listenerPromise = CapacitorApp.addListener('appUrlOpen', (event: URLOpenListenerEvent) => {
+      activateRadioIfMatched(event.url);
+    });
+
+    return () => {
+      isMounted = false;
+      void listenerPromise.then((listener) => listener.remove());
+    };
+  }, []);
+
   // Get the movie poster public URL dynamically from Supabase storage bucket 'videos'
   const posterUrl = supabase.storage.from('Videos').getPublicUrl('image.Shadows.S1.png').data.publicUrl;
 
@@ -75,6 +123,18 @@ export const App = () => {
     fetchEpisodes();
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSignedInEmail(session?.user.email ?? null);
+      setSignedInAvatarUrl(
+        session?.user.user_metadata?.avatar_url
+          || session?.user.user_metadata?.picture
+          || adminUser?.avatar
+          || null,
+      );
+      setSignedInDisplayName(
+        session?.user.user_metadata?.full_name
+          || session?.user.user_metadata?.name
+          || session?.user.user_metadata?.user_name
+          || null,
+      );
       setIsBroadcastAdmin(session?.user.app_metadata?.revela_agreement_admin === true);
     });
     void supabase.auth.getSession().then(({ data, error }) => {
@@ -83,6 +143,18 @@ export const App = () => {
         return;
       }
       setSignedInEmail(data.session?.user.email ?? null);
+      setSignedInAvatarUrl(
+        data.session?.user.user_metadata?.avatar_url
+          || data.session?.user.user_metadata?.picture
+          || adminUser?.avatar
+          || null,
+      );
+      setSignedInDisplayName(
+        data.session?.user.user_metadata?.full_name
+          || data.session?.user.user_metadata?.name
+          || data.session?.user.user_metadata?.user_name
+          || null,
+      );
       setIsBroadcastAdmin(data.session?.user.app_metadata?.revela_agreement_admin === true);
     });
 
@@ -129,7 +201,7 @@ export const App = () => {
     const { data, error } = await supabase
       .from('episodes')
       .select('*');
-    
+
     if (data && data.length > 0) {
       // Normalize data to ensure 'episode_number' and 'video_url' exist correctly
       const normalized = data.map((item, index) => ({
@@ -294,7 +366,18 @@ export const App = () => {
   return (
     <div style={{ backgroundColor: '#000', color: '#fff', height: '100vh', width: '100vw', margin: 0, padding: 0, overflowX: 'hidden', overflowY: 'auto', position: 'relative', fontFamily: 'sans-serif' }}>
       {/* Top Right Auth / Profile "ME" Badge Control */}
-    <div style={{ position: 'fixed', top: '16px', right: '16px', zIndex: 30, display: 'flex', alignItems: 'center', gap: '10px' }}>
+      <div style={{
+        position: 'fixed',
+        top: '16px',
+        right: '16px',
+        zIndex: 30,
+        display: 'flex',
+        alignItems: 'center',
+        maxWidth: 'calc(100vw - 24px)',
+        flexWrap: 'wrap',
+        justifyContent: 'flex-end',
+        gap: '8px',
+      }}>
         {isBroadcastAdmin && (
           <button
             type="button"
@@ -303,10 +386,11 @@ export const App = () => {
               background: 'rgba(20, 20, 20, 0.9)',
               border: '1px solid rgba(255, 255, 255, 0.2)',
               color: '#fff',
-              padding: '9px 13px',
+              padding: '7px 11px',
               borderRadius: '20px',
-              fontSize: '13px',
+              fontSize: '12px',
               fontWeight: 600,
+              whiteSpace: 'nowrap',
               cursor: 'pointer',
               backdropFilter: 'blur(4px)',
               boxShadow: '0 2px 8px rgba(0,0,0,0.4)'
@@ -326,10 +410,11 @@ export const App = () => {
               background: 'rgba(20, 20, 20, 0.9)',
               border: '1px solid rgba(255, 255, 255, 0.2)',
               color: '#fff',
-              padding: '9px 13px',
+              padding: '7px 11px',
               borderRadius: '20px',
-              fontSize: '13px',
+              fontSize: '12px',
               fontWeight: 600,
+              whiteSpace: 'nowrap',
               cursor: 'pointer',
               backdropFilter: 'blur(4px)',
               boxShadow: '0 2px 8px rgba(0,0,0,0.4)'
@@ -338,8 +423,9 @@ export const App = () => {
             Work With Us
           </button>
         )}
-        {adminUser ? (
+        {(adminUser || signedInEmail) ? (
           <button
+            type="button"
             onClick={() => {
               setAdminPortalView('profile');
               setShowAdminPortal(true);
@@ -354,38 +440,35 @@ export const App = () => {
               cursor: 'pointer',
               overflow: 'hidden',
               display: 'flex',
+              flex: '0 0 38px',
               alignItems: 'center',
               justifyContent: 'center',
               boxShadow: '0 2px 8px rgba(0,0,0,0.5)'
             }}
-            title="My Profile"
+            title={signedInEmail || adminUser?.email || 'My Profile'}
+            aria-label="Open profile"
           >
-            {adminUser.avatar ? (
-              <img src={adminUser.avatar} alt={adminUser.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            {signedInAvatarUrl || adminUser?.avatar ? (
+              <img
+                src={signedInAvatarUrl || adminUser?.avatar}
+                alt={signedInDisplayName || adminUser?.name || signedInEmail || 'Profile'}
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              />
             ) : (
-              <span style={{ color: '#fff', fontSize: '12px', fontWeight: 'bold' }}>ME</span>
+              <span style={{ color: '#fff', fontSize: '12px', fontWeight: 'bold' }}>
+                {(signedInDisplayName || adminUser?.name || signedInEmail || 'U')
+                  .trim()
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((part) => part.charAt(0))
+                  .join('')
+                  .toUpperCase()}
+              </span>
             )}
           </button>
-        ) : signedInEmail ? (
-          <span
-            style={{
-              maxWidth: '220px',
-              overflow: 'hidden',
-              color: '#fff',
-              fontSize: '13px',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-              padding: '8px 12px',
-              borderRadius: '20px',
-              background: 'rgba(20, 20, 20, 0.85)',
-              backdropFilter: 'blur(4px)'
-            }}
-            title={signedInEmail}
-          >
-            {signedInEmail}
-          </span>
         ) : (
           <button
+            type="button"
             onClick={() => {
               setAdminPortalView('rules');
               setShowAdminPortal(true);
@@ -394,10 +477,11 @@ export const App = () => {
               background: 'rgba(20, 20, 20, 0.85)',
               border: '1px solid rgba(255, 255, 255, 0.2)',
               color: '#fff',
-              padding: '8px 16px',
+              padding: '7px 11px',
               borderRadius: '20px',
-              fontSize: '13px',
+              fontSize: '12px',
               fontWeight: 600,
+              whiteSpace: 'nowrap',
               cursor: 'pointer',
               backdropFilter: 'blur(4px)',
               boxShadow: '0 2px 8px rgba(0,0,0,0.4)'
@@ -410,19 +494,19 @@ export const App = () => {
 
       {/* Fullscreen Container */}
       <div className="video-frame video-transition-container" style={{ width: '100%', height: '100vh', minHeight: '500px', position: 'relative', background: '#000', overflow: 'hidden' }}>
-        
+
         {!isPlaying ? (
           /* Startup Movie Poster from Supabase Storage with Play Button Overlay */
-          <div 
+          <div
             onClick={() => {
               hasUserSelectedPlaybackRef.current = true;
               setIsPlaying(true);
             }}
             style={{ width: '100%', height: '100%', position: 'absolute', top: 0, left: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10 }}
           >
-            <img 
-              src={posterUrl} 
-              alt="Movie Poster" 
+            <img
+              src={posterUrl}
+              alt="Movie Poster"
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
             />
             <div style={{
@@ -490,7 +574,7 @@ export const App = () => {
         </div>
 
         {/* Floating Social Features & Episode Button on Middle Right */}
-        <VideoSocialFeatures 
+        <VideoSocialFeatures
           key={activeVideoId}
           videoId={activeVideoId}
           onOpenEpisodes={() => setShowEpisodeModal(true)}
@@ -563,7 +647,7 @@ export const App = () => {
 
       {/* Episode Selector Modal (Redesigned Grid Layout) */}
       {showEpisodeModal && (
-        <div 
+        <div
           onClick={() => setShowEpisodeModal(false)}
           style={{
             position: 'fixed',
@@ -576,7 +660,7 @@ export const App = () => {
             backdropFilter: 'blur(6px)'
           }}
         >
-          <div 
+          <div
             onClick={(e) => e.stopPropagation()}
             style={{
               background: '#141416',
@@ -594,9 +678,9 @@ export const App = () => {
             {/* Header Series Info Preview */}
             <div style={{ display: 'flex', gap: '14px', alignItems: 'center', marginBottom: '20px' }}>
               <div style={{ width: '64px', height: '84px', background: '#2c2c2e', borderRadius: '8px', overflow: 'hidden', flexShrink: '0' }}>
-                <img 
-                  src={posterUrl} 
-                  alt="Series Thumbnail" 
+                <img
+                  src={posterUrl}
+                  alt="Series Thumbnail"
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 />
               </div>
@@ -678,7 +762,7 @@ export const App = () => {
                           display: 'flex',
                           flexDirection: 'column',
                           alignItems: 'center',
-                           justifyContent: 'center',
+                          justifyContent: 'center',
                           position: 'relative',
                           fontSize: '14px',
                           fontWeight: '600',
