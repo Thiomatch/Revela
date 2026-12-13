@@ -140,6 +140,82 @@
   opacity: 0;
 }
 
+.live-broadcast-player.is-audio-only audio {
+  z-index: 2;
+  bottom: 18px;
+  width: min(90%, 420px);
+  height: 48px;
+  opacity: 1;
+}
+
+.live-broadcast-player.is-audio-only video {
+  display: none;
+}
+
+.live-broadcast-player.is-portrait-video {
+  width: min(100%, 450px);
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 9 / 16;
+  margin-inline: auto;
+}
+
+.live-broadcast-player.is-portrait-video video {
+  object-fit: contain;
+}
+
+.live-broadcast-audio-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background:
+    radial-gradient(ellipse at center, rgba(229, 9, 20, .2), transparent 60%),
+    #0d0d10;
+  color: #bdbdc4;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.live-broadcast-audio-icon {
+  color: #ff525b;
+  font-size: 42px;
+  line-height: 1;
+}
+
+.broadcast-studio-mode-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.broadcast-studio-mode-selector button {
+  min-height: 40px;
+  padding: 9px 13px;
+  border: 1px solid #38383e;
+  border-radius: 8px;
+  background: #1d1d21;
+  color: #d3d3d8;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.broadcast-studio-mode-selector button[aria-pressed="true"] {
+  border-color: #e50914;
+  background: #321519;
+  color: #fff;
+}
+
+.broadcast-studio-mode-selector button:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+}
+
 .live-broadcast-enable-audio {
   position: absolute;
   z-index: 1;
@@ -227,6 +303,154 @@
 
 .broadcast-studio-preview.is-previewing video {
   display: block;
+}
+
+.broadcast-studio-preview.is-audio-only {
+  background:
+    radial-gradient(ellipse at center, rgba(229, 9, 20, .18), transparent 60%),
+    #050506;
+}
+
+.broadcast-studio.is-android-admin-camera:not(.is-android-live) .broadcast-studio-preview {
+  width: 100%;
+  height: 100%;
+  min-height: 60vh;
+  aspect-ratio: auto;
+}
+
+.broadcast-studio.is-android-live {
+  position: fixed;
+  z-index: 9999;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.broadcast-studio.is-android-live .broadcast-studio-header {
+  display: none;
+}
+
+.broadcast-studio.is-android-live .broadcast-studio-layout {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  margin: 0;
+}
+
+.broadcast-studio.is-android-live .broadcast-studio-panel[aria-label="Programme details and broadcast controls"] {
+  display: none;
+}
+
+.broadcast-studio.is-android-live .broadcast-studio-panel[aria-label="Broadcast inputs"] {
+  position: static;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.broadcast-studio.is-android-live .broadcast-studio-panel[aria-label="Broadcast inputs"] > h2,
+.broadcast-studio.is-android-live .broadcast-studio-mode-selector,
+.broadcast-studio.is-android-live .broadcast-studio-form,
+.broadcast-studio.is-android-live .broadcast-studio-panel[aria-label="Broadcast inputs"] > .broadcast-studio-alert,
+.broadcast-studio.is-android-live .broadcast-studio-panel[aria-label="Broadcast inputs"] > .broadcast-studio-actions {
+  display: none;
+}
+
+.broadcast-studio.is-android-live .broadcast-studio-preview {
+  position: absolute;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  aspect-ratio: auto;
+  margin: 0;
+  border-radius: 0;
+}
+
+.broadcast-studio.is-android-live .broadcast-studio-preview video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.broadcast-studio-live-controls {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+
+.broadcast-studio-live-controls-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.broadcast-studio-live-badge {
+  padding: 8px 11px;
+  border-radius: 20px;
+  background: #e50914;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 850;
+  letter-spacing: .5px;
+  box-shadow: 0 2px 12px #0008;
+}
+
+.broadcast-studio-live-control-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.broadcast-studio-live-controls button {
+  min-height: 42px;
+  padding: 10px 13px;
+  border: 1px solid #ffffff42;
+  border-radius: 22px;
+  background: #101014d9;
+  color: #fff;
+  font-weight: 750;
+  box-shadow: 0 2px 12px #0008;
+  pointer-events: auto;
+}
+
+.broadcast-studio-live-controls button:disabled {
+  opacity: .55;
+}
+
+.broadcast-studio-live-controls .broadcast-studio-end-live {
+  align-self: center;
+  min-width: 150px;
+  border-color: #e50914;
+  border-radius: 24px;
+  background: #e50914;
+}
+
+.broadcast-studio-live-error {
+  align-self: center;
+  max-width: min(100%, 440px);
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #101014e8;
+  color: #fff;
+  font-size: 13px;
+  text-align: center;
 }
 
 .broadcast-studio-form {
