@@ -310,7 +310,10 @@ export const App = () => {
   if (showBroadcastStudio) {
     return (
       <Suspense fallback={<div className="broadcast-studio">Loading Broadcast Studio…</div>}>
-        <BroadcastStudio onClose={() => setShowBroadcastStudio(false)} />
+        <BroadcastStudio
+          isBroadcastAdmin={isBroadcastAdmin}
+          onClose={() => setShowBroadcastStudio(false)}
+        />
       </Suspense>
     );
   }
