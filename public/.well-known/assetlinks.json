@@ -1,4 +1,4 @@
-[
+﻿[
   {
     "relation": [
       "delegate_permission/common.handle_all_urls"
@@ -7,7 +7,7 @@
       "namespace": "android_app",
       "package_name": "com.thiomatch.revela",
       "sha256_cert_fingerprints": [
-        "YOUR_RELEASE_SHA256_FINGERPRINT"
+        "05:A0:E9:C1:E6:50:95:87:52:02:A5:4D:37:8E:81:1D:25:44:BA:23:0F:DE:1F:B8:87:91:1C:56:82:AF:4E:40"
       ]
     }
   }
